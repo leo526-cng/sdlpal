@@ -1,0 +1,38 @@
+name: iOS Gamepad Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+    - uses: actions/checkout@v4
+    - name: submodules
+      run: |
+        sed -i.bak 's#\.\./#https://github.com/sdlpal/#g' .gitmodules
+        git submodule init && git submodule update
+    - name: Enable joystick support on iOS
+      run: |
+        grep -q "PAL_HAS_JOYSTICKS" ios/pal_config.h || sed -i.bak '/# define PAL_HAS_TOUCH         1/a\
+        # define PAL_HAS_JOYSTICKS     1
+        ' ios/pal_config.h
+        grep -n "PAL_HAS_JOYSTICKS" ios/pal_config.h
+    - name: Install Dependencies
+      run: brew install coreutils
+    - name: make
+      run: |
+        bash scripts/gengitrev
+        cd ios/SDLPal
+        pod install
+        xcodebuild -workspace SDLPal.xcworkspace -scheme SDLPal ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO -configuration Release CONFIGURATION_BUILD_DIR=/tmp/sdlpal-build
+        mkdir -p Payload
+        mv /tmp/sdlpal-build/SDLPal.app Payload
+        mkdir ../../deploy
+        zip ../../deploy/sdlpal-gamepad-unsigned.ipa -r Payload
+    - uses: actions/upload-artifact@v4
+      with:
+        name: sdlpal-gamepad-ipa
+        path: deploy/sdlpal-gamepad-unsigned.ipa
