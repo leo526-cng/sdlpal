@@ -678,6 +678,22 @@ PAL_JoystickEventFilter(
          //
          // Y axis
          //
+#ifdef PAL_JOYSTICK_INVERT_Y
+         // SDL3 on iOS 14+ uses GCController.physicalInputProfile, whose Y axis
+         // is +1 when pushed UP (opposite to the classic SDL convention).
+         if (lpEvent->jaxis.value < -3200)
+         {
+            g_InputState.axisY = 1;
+         }
+         else if (lpEvent->jaxis.value > 3200)
+         {
+            g_InputState.axisY = -1;
+         }
+         else
+         {
+            g_InputState.axisY = 0;
+         }
+#else
          if (lpEvent->jaxis.value > 3200)
          {
             g_InputState.axisY = 1;
@@ -690,6 +706,7 @@ PAL_JoystickEventFilter(
          {
             g_InputState.axisY = 0;
          }
+#endif
          break;
       }
       break;
